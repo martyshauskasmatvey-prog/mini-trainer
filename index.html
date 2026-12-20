@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажёр: Python, цифровая гигиена, сети</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 Тренажёр</h1>
+            <div class="controls">
+                <button id="sound-toggle" class="btn-icon" title="Звук">🔇</button>
+                <button id="theme-toggle" class="btn-icon" title="Сменить тему">🌙</button>
+                <button id="feedback-btn" class="btn-icon" title="Отзыв / Ошибка / Идея">💬</button>
+                <button id="help-btn" class="btn-icon" title="Справка / Импорт-Экспорт">❓</button>
+                <button id="reset-btn" class="btn-icon" title="Сбросить прогресс">🔄</button>
+            </div>
+        </header>
+
+        <!-- Progress bar -->
+        <div class="progress-bar" id="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+            <span class="progress-text" id="progress-text">0 / 0</span>
+        </div>
+
+        <!-- Mode selector -->
+        <div class="mode-selector" id="mode-selector">
+            <button class="mode-btn active" data-mode="learning">📚 Обучение</button>
+            <button class="mode-btn" data-mode="exam">⏱ Экзамен (3 мин)</button>
+            <button class="mode-btn" data-mode="errors">🎯 Ошибки <span class="badge" id="errors-badge">0</span></button>
+        </div>
+
+        <!-- Topic filter -->
+        <div class="topic-filter" id="topic-filter">
+            <button class="filter-btn active" data-topic="all">Все темы (36)</button>
+            <button class="filter-btn" data-topic="python">Python (12)</button>
+            <button class="filter-btn" data-topic="hygiene">Цифровая гигиена (12)</button>
+            <button class="filter-btn" data-topic="network">Сети и терминал (12)</button>
+            <button class="filter-btn" data-topic="favorites">⭐ Избранное</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats" id="stats">
+            <div class="stat-item">
+                <span class="stat-label">Вопрос</span>
+                <span class="stat-value" id="current-question">1 / 12</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Серия</span>
+                <span class="stat-value" id="streak">0 🔥</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Правильно</span>
+                <span class="stat-value" id="score">0</span>
+            </div>
+            <div class="stat-item" id="timer-item" style="display: none;">
+                <span class="stat-label">Время</span>
+                <span class="stat-value" id="timer">3:00</span>
+            </div>
+        </div>
+
+        <!-- Quiz container -->
+        <main id="quiz-container">
+            <div class="question-card">
+                <button class="favorite-btn" id="favorite-btn" title="В избранное">☆</button>
+                <div class="question-header">
+                    <span class="question-number" id="question-number">Вопрос 1</span>
+                    <span class="question-topic" id="question-topic">Python</span>
+                </div>
+                <h2 class="question-text" id="question-text">Загрузка...</h2>
+                <div class="answers" id="answers"></div>
+                <div class="explanation" id="explanation" style="display: none;"></div>
+                <div class="card-actions">
+                    <button class="btn-hint" id="hint-btn" title="50/50: скрыть два неверных">50/50</button>
+                    <button class="btn-next" id="next-btn" style="display: none;">Следующий →</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Exam overlay (no hints during exam) -->
+        <div class="exam-overlay" id="exam-overlay" style="display: none;">
+            <div class="exam-message">⏱ Экзамен: разборы будут после финала</div>
+        </div>
+
+        <!-- Result screen -->
+        <div class="result-screen" id="result-screen" style="display: none;">
+            <h2 id="result-title">🎉 Результаты</h2>
+            <div class="result-main">
+                <div class="result-percent" id="result-percent">0%</div>
+                <p class="result-subtitle" id="result-subtitle">0 из 0 правильных</p>
+            </div>
+            <div class="result-details">
+                <p>⏱ Время: <strong id="result-time">—</strong></p>
+                <p>🔥 Лучшая серия: <strong id="result-streak">0</strong></p>
+            </div>
+            <div class="topic-accuracy" id="topic-accuracy"></div>
+            <div class="result-actions">
+                <button class="btn-primary" id="review-errors-btn">📝 Разобрать ошибки</button>
+                <button class="btn-secondary" id="restart-btn">🔄 Пройти заново</button>
+                <button class="btn-secondary" id="share-btn">📤 Поделиться</button>
+            </div>
+            <div class="share-status" id="share-status" style="display: none;">Скопировано ✓</div>
+        </div>
+
+        <footer>
+            <p><kbd>1</kbd>–<kbd>4</kbd> ответ · <kbd>Enter</kbd> далее · <kbd>Esc</kbd> закрыть окно</p>
+        </footer>
+    </div>
+
+    <!-- Help / Import-Export modal -->
+    <div class="modal" id="help-modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <h3>❓ Справка и управление вопросами</h3>
+            <div class="help-section">
+                <h4>Управление</h4>
+                <ul>
+                    <li><kbd>1</kbd>–<kbd>4</kbd> — выбрать ответ</li>
+                    <li><kbd>Enter</kbd> — следующий вопрос</li>
+                    <li><kbd>Esc</kbd> — закрыть окно</li>
+                </ul>
+            </div>
+            <div class="help-section">
+                <h4>📤 Экспорт questions.json</h4>
+                <p>Скачайте свой набор вопросов (включая добавленные вручную):</p>
+                <button class="btn-secondary" id="export-btn">Скачать JSON</button>
+            </div>
+            <div class="help-section">
+                <h4>📥 Импорт questions.json</h4>
+                <p>Загрузите файл с вопросами:</p>
+                <input type="file" id="import-file" accept=".json" style="display: none;">
+                <button class="btn-secondary" id="import-btn">Выбрать файл</button>
+            </div>
+            <div class="help-section">
+                <h4>➕ Добавить свой вопрос</h4>
+                <button class="btn-secondary" id="add-question-btn">Открыть редактор</button>
+            </div>
+            <div class="help-section">
+                <h4>💬 Обратная связь</h4>
+                <p>Сообщить об ошибке, оставить пожелание или отзыв:</p>
+                <button class="btn-secondary" id="open-feedback-from-help">Открыть форму отзыва</button>
+            </div>
+            <button class="btn-primary" id="close-help">Понятно</button>
+        </div>
+    </div>
+
+    <!-- Question editor modal -->
+    <div class="modal" id="editor-modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <h3>➕ Новый вопрос</h3>
+            <form id="question-form">
+                <div class="form-group">
+                    <label>Тема:</label>
+                    <select id="edit-topic">
+                        <option value="python">Python</option>
+                        <option value="hygiene">Цифровая гигиена</option>
+                        <option value="network">Сети и терминал</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Вопрос:</label>
+                    <textarea id="edit-question" rows="2" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Варианты ответа (укажите правильный):</label>
+                    <div class="answer-inputs">
+                        <input type="text" id="edit-answer-0" placeholder="Вариант 1" required>
+                        <input type="radio" name="correct" value="0" checked> ✓
+                        <input type="text" id="edit-answer-1" placeholder="Вариант 2" required>
+                        <input type="radio" name="correct" value="1"> ✓
+                        <input type="text" id="edit-answer-2" placeholder="Вариант 3" required>
+                        <input type="radio" name="correct" value="2"> ✓
+                        <input type="text" id="edit-answer-3" placeholder="Вариант 4" required>
+                        <input type="radio" name="correct" value="3"> ✓
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Разбор:</label>
+                    <textarea id="edit-explanation" rows="2" required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Сохранить</button>
+                    <button type="button" class="btn-secondary" id="cancel-edit">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Feedback modal -->
+    <div class="modal" id="feedback-modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <h3>💬 Отзыв / Ошибка / Идея</h3>
+            
+            <!-- Tabs -->
+            <div class="feedback-tabs">
+                <button class="feedback-tab active" data-type="error">🐛 Ошибка / баг</button>
+                <button class="feedback-tab" data-type="idea">💡 Пожелание / идея</button>
+                <button class="feedback-tab" data-type="review">⭐ Отзыв</button>
+            </div>
+
+            <!-- Context bar -->
+            <div class="feedback-context" id="feedback-context">
+                <div class="context-preview" id="context-preview"></div>
+                <button class="context-toggle" id="context-toggle">Подробнее</button>
+                <div class="context-full" id="context-full" style="display: none;"></div>
+            </div>
+
+            <!-- Textarea -->
+            <div class="form-group">
+                <textarea id="feedback-text" rows="4" maxlength="500" placeholder="Опишите вашу ошибку, идея или отзыв..."></textarea>
+                <div class="char-counter"><span id="char-count">0</span> / 500</div>
+            </div>
+            <div class="feedback-hint" id="feedback-hint" style="display: none;">Сначала напишите пару слов</div>
+
+            <!-- Actions -->
+            <div class="feedback-actions">
+                <button class="btn-primary" id="copy-report-btn">📋 Скопировать отчёт</button>
+                <button class="btn-github" id="send-github-btn">🔗 Отправить в GitHub Issues</button>
+                <button class="btn-secondary" id="close-feedback">Закрыть</button>
+            </div>
+            <div class="feedback-info-hint">
+                Нажмите «Отправить в GitHub Issues» (текст подставится сам) или скопируйте отчёт и вставьте его в комментарии под постом, если нет аккаунта GitHub.
+            </div>
+            <div class="copy-status" id="copy-status" style="display: none;">Скопировано ✓</div>
+
+            <!-- Saved records -->
+            <div class="saved-records">
+                <button class="records-toggle" id="records-toggle">
+                    📁 Мои сохранённые записи (<span id="records-count">0</span>)
+                </button>
+                <div class="records-list" id="records-list" style="display: none;"></div>
+                <div class="records-actions" id="records-actions" style="display: none;">
+                    <button class="btn-secondary btn-small" id="download-feedback-btn">⬇ Скачать feedback.json</button>
+                    <button class="btn-secondary btn-small btn-danger" id="clear-feedback-btn">🗑 Очистить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
